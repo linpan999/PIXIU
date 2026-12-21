@@ -1,5 +1,5 @@
 "use strict";
-// 家底:现有资金与投资管理。所有数据只存在这台设备的浏览器里(IndexedDB),不上传任何地方。
+// PIXIU 貔貅:现有资金与投资管理。所有数据只存在这台设备的浏览器里(IndexedDB),不上传任何地方。
 (() => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -15,10 +15,10 @@ const KINDS = { chk: "活期/支票", sav: "储蓄/高息", cd: "定期 CD", brk
 const INVEST = new Set(["brk", "ret", "cry", "oth"]);
 const HTYPES = ["股票", "ETF", "基金", "债券", "加密", "其他"];
 const TX = { in: "存入", out: "取出", int: "利息", div: "分红", buy: "买入", sell: "卖出", xfer: "转账" };
-const CLS = { 现金: "#3d9a7a", 定期: "#7cc4a8", 股票: "#2f5d9e", ETF: "#5b8fd6", 基金: "#9a6fc9", 债券: "#c9a23d", 加密: "#d9783f", 其他: "#8d9a95" };
+const CLS = { 现金: "#c9952f", 定期: "#e3c27a", 股票: "#8a3b2a", ETF: "#b85c3c", 基金: "#6e5a9e", 债券: "#4f7f6a", 加密: "#3f6fa0", 其他: "#9a8f7a" };
 const CURS = { USD: "$", CNY: "¥" };
 
-const blank = () => ({ app: "jiadi", v: 1, accts: [], hold: [], txs: [], snaps: {}, set: { fx: { CNY: 7.2 }, hide: false, theme: "auto", lastBak: "" } });
+const blank = () => ({ app: "jiadi", v: 1, accts: [], hold: [], txs: [], recs: [], snaps: {}, set: { fx: { CNY: 7.2 }, hide: false, theme: "auto", lastBak: "", lastRec: "" } });
 let S = blank(), view = "home", ui = { acct: null, txm: "", undo: null };
 
 // ---------- 存储 ----------
@@ -90,18 +90,18 @@ const IC = {
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/>'
 };
 const TABS = [["home", "总览"], ["accts", "账户"], ["txs", "流水"], ["set", "设置"]];
-function nav() { $("#nav").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}" class="${(view === k || (view === "acct" && k === "accts")) ? "on" : ""}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${l}</button>`).join(""); }
+function nav() { $("#nav").innerHTML = TABS.map(([k, l]) => `<button data-go="${k}" class="${(view === k || ((view === "acct" || view === "rec") && k === "accts")) ? "on" : ""}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${l}</button>`).join(""); }
 function render() {
   document.documentElement.dataset.theme = S.set.theme === "auto" ? "" : S.set.theme;
   document.body.classList.toggle("hide", !!S.set.hide);
   nav();
-  $("#app").innerHTML = ({ home: vHome, accts: vAccts, acct: vAcct, txs: vTxs, set: vSet })[view]();
+  $("#app").innerHTML = ({ home: vHome, accts: vAccts, acct: vAcct, txs: vTxs, set: vSet, rec: vRec })[view]();
 }
 function go(v, id) { view = v; if (id) ui.acct = id; render(); scrollTo(0, 0); }
 
 // ---------- 总览 ----------
 function vHome() {
-  if (!S.accts.length) return `<section><h1>家底</h1><div class="box"><h2>先把钱都放进来</h2><p class="m">按账户记:活期、高息储蓄、定期、券商、401k/IRA、加密都可以。现金写余额,投资写持仓(代码、股数、成本),以后更新价格就能看到总资产和盈亏。</p><p class="m">数据只存在这台设备里,不会上传。记得在「设置」里定期导出备份。</p><button class="k" data-act="newAcct">添加第一个账户</button></div></section>`;
+  if (!S.accts.length) return `<section><h1>PIXIU 貔貅</h1><div class="box"><h2>先把钱都放进来</h2><p class="m">按账户记:活期、高息储蓄、定期、券商、401k/IRA、加密都可以。现金写余额,投资写持仓(代码、股数、成本),以后更新价格就能看到总资产和盈亏。</p><p class="m">数据只存在这台设备里,不会上传。记得在「设置」里定期导出备份。</p><button class="k" data-act="newAcct">添加第一个账户</button></div></section>`;
   const t = totals(), y = today().slice(0, 4), inc = income(y);
   const cls = Object.entries(t.cls).filter(([, v]) => v > 0.005).sort((a, b) => b[1] - a[1]);
   const pos = cls.reduce((s, [, v]) => s + v, 0) || 1;
@@ -139,6 +139,7 @@ function reminders() {
   for (const a of S.accts) if (!a.closed && a.kind === "cd" && a.mature) { const n = days(d, a.mature); if (n <= 45) out.push(["warn", n < 0 ? `${esc(a.name)} 已于 ${a.mature} 到期,记得续存或转出` : `${esc(a.name)} 还有 ${n} 天到期(${a.mature})`]); }
   const old = S.hold.filter(h => h.qty > 1e-9 && (!h.pdate || days(h.pdate, d) > 14));
   if (old.length) out.push(["m", `${old.length} 个持仓的价格超过两周没更新 · <button class="t" data-act="prices">去更新</button>`]);
+  if (S.accts.length && (S.set.lastRec || "").slice(0, 7) !== d.slice(0, 7)) out.push(["m", `${S.set.lastRec ? "上次对账是 " + S.set.lastRec : "这个月还没对账"} · <button class="t" data-go="rec">去对账</button>`]);
   if (!S.set.lastBak || days(S.set.lastBak, d) > 30) out.push(["m", `${S.set.lastBak ? "上次备份是 " + S.set.lastBak : "还没有备份过"} · <button class="t" data-act="export">现在导出</button>`]);
   return out;
 }
@@ -162,7 +163,7 @@ function vAccts() {
   ${groups.length ? "" : `<p class="empty">还没有账户</p>`}
   ${groups.map(([k, as]) => `<div class="box"><div class="row sp"><h3>${KINDS[k]}</h3><span class="m">${M(as.reduce((s, a) => s + usd(acctVal(a), a.cur), 0), "USD", 0)}</span></div>
     ${as.map(a => `<div class="li acc" data-open="${a.id}"><div><b>${esc(a.name)}</b>${a.cur !== "USD" ? `<span class="tag">${a.cur}</span>` : ""}<br><span class="m">${esc(a.inst || "")}${a.rate ? ` · ${a.rate}%` : ""}${a.mature ? ` · ${a.mature} 到期` : ""}${holdsOf(a.id).length ? ` · ${holdsOf(a.id).length} 个持仓` : ""}</span></div><div>${M(acctVal(a), a.cur)}</div></div>`).join("")}</div>`).join("")}
-  ${S.hold.some(h => h.qty > 1e-9) ? `<button class="soft" data-act="prices">更新全部价格</button>` : ""}
+  <div class="row">${S.accts.length ? `<button class="soft" data-go="rec">月度对账</button>` : ""}${S.hold.some(h => h.qty > 1e-9) ? `<button class="soft" data-act="prices">更新全部价格</button>` : ""}</div>
   ${closed.length ? `<details><summary class="m">已关闭的账户(${closed.length})</summary><div class="box">${closed.map(a => `<div class="li acc" data-open="${a.id}"><div>${esc(a.name)}</div><div class="m">已关闭</div></div>`).join("")}</div></details>` : ""}
   </section>`;
 }
@@ -176,8 +177,10 @@ function vAcct() {
   <div class="box"><div class="li"><div>${INVEST.has(a.kind) ? "现金余额" : "余额"}</div><div><b>${M(a.cash, a.cur)}</b> <button class="t" data-act="setCash">校准</button></div></div>
     ${hs.length ? `<div class="li"><div>持仓市值</div><div><b>${M(hv0, a.cur)}</b><br>${sgn(hv0 - hc, a.cur)} <span class="m">${pct((hv0 - hc) / hc)}</span></div></div><div class="li"><div>合计</div><div><b>${M(a.cash + hv0, a.cur)}</b></div></div>` : ""}
     ${est}${a.mature ? `<p class="m">${a.mature} 到期</p>` : ""}${a.note ? `<p class="m">${esc(a.note)}</p>` : ""}
-    <div class="row"><button class="k" data-act="newTx">记一笔</button>${INVEST.has(a.kind) || hs.length ? `<button class="soft" data-act="newHold">添加持仓</button>` : ""}</div></div>
+    <div class="row"><button class="k" data-act="newTx">记一笔</button>${INVEST.has(a.kind) || hs.length ? `<button class="soft" data-act="newHold">添加持仓</button>` : ""}<button class="soft" data-act="newRec">定期存入</button></div></div>
+  ${INVEST.has(a.kind) && !hs.length ? `<div class="box"><h3>这个账户里有股票、ETF 或基金吗?</h3><p class="m">按「代码 + 股数」记成持仓,更新价格后市值和盈亏会自动算。只记现金的话可以忽略。</p><button class="soft" data-act="newHold">添加持仓</button></div>` : ""}
   </section>
+  ${recsOf(a.id).length ? `<section><h2>定期存入</h2><div class="box">${recsOf(a.id).map(r => `<div class="li acc" data-rec="${r.id}"><div>${FREQ[r.every]} ${M(r.amt, a.cur)}${r.note ? ` <span class="m">${esc(r.note)}</span>` : ""}<br><span class="m">下次 ${r.next}${r.paused ? " · 已暂停" : ""}</span></div><div class="m">编辑</div></div>`).join("")}<p class="m">到日子会自动记一笔存入,余额自己涨。投资涨跌请每季度按对账单校准一次。</p></div></section>` : ""}
   ${hs.length ? `<section><div class="row sp"><h2>持仓</h2><button class="t" data-act="prices">更新价格</button></div><div class="box">${hs.map(h => { const v = hv(h); return `<div class="li acc" data-hold="${h.id}"><div><b>${esc(h.sym)}</b><span class="tag">${esc(h.type)}</span><br><span class="m">${esc(h.name)} ${+h.qty.toFixed(6)} 股 · 现价 ${fmt(h.price, a.cur, h.price < 10 ? 4 : 2)}${h.pdate ? ` · ${+h.pdate.slice(5, 7)}/${+h.pdate.slice(8)}` : ""}</span></div><div>${M(v, a.cur)}<br><span class="m">${sgn(v - h.cost, a.cur)} ${pct((v - h.cost) / h.cost)}</span></div></div>`; }).join("")}</div></section>` : ""}
   <section><h2>最近流水</h2><div class="box">${txs.length ? txs.map(txRow).join("") : `<p class="empty">还没有记录</p>`}</div></section>`;
 }
@@ -209,7 +212,7 @@ function vSet() {
   <div class="box"><h3>备份</h3><p class="m">数据只在这台设备的浏览器里。换手机、清浏览器数据之前一定要导出备份。${S.set.lastBak ? "上次导出:" + S.set.lastBak : ""}</p>
     <div class="row"><button class="k" data-act="export">导出备份</button><label class="soft" style="display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;background:var(--soft);cursor:pointer">导入备份<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>
   <div class="box"><h3>清空</h3><p class="m">删除这台设备上的全部账户、持仓和流水。</p><button class="x" data-act="wipe">清空全部数据</button></div>
-  <p class="m">家底 · 数据不离开你的设备</p></section>`;
+  <p class="m">PIXIU 貔貅 · 只进不出,数据不离开你的设备</p></section>`;
 }
 
 // ---------- 弹窗表单 ----------
@@ -240,6 +243,7 @@ function acctForm(a) {
     Object.assign(o, { name: fv("name"), kind: fv("kind"), cur: fv("cur"), inst: fv("inst"), rate: fv("rate") ? num(fv("rate")) : 0, mature: fv("mature"), note: fv("note") });
     if (a) o.closed = fv("closed"); else S.accts.push(o);
     save(); go("acct", o.id); toast(a ? "已保存" : "账户已添加");
+    if (!a && INVEST.has(o.kind)) setTimeout(() => holdForm(), 60);
   }, a ? `<button type="button" class="x" data-act="delAcct">删除</button>` : "");
 }
 function holdForm(h) {
@@ -309,6 +313,72 @@ function cashForm() {
   () => { a.cash = r2(num(fv("cash"))); save(); render(); toast("余额已校准"); });
 }
 
+// ---------- 定期存入 ----------
+const FREQ = { m: "每月", w2: "每两周", w: "每周", m2: "每月两次(1日和15日)" };
+const recsOf = id => (S.recs || []).filter(r => r.acct === id);
+function nextDate(r, d) {
+  const x = new Date(d + "T12:00:00");
+  if (r.every === "w") x.setDate(x.getDate() + 7);
+  else if (r.every === "w2") x.setDate(x.getDate() + 14);
+  else if (r.every === "m2") { if (x.getDate() < 15) x.setDate(15); else { x.setMonth(x.getMonth() + 1, 1); } }
+  else { const day = r.day || x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + 1); const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(day, last)); }
+  return iso(x);
+}
+function catchUp() {
+  let n = 0; const d = today();
+  for (const r of S.recs || []) {
+    if (r.paused || !acct(r.acct)) continue;
+    let guard = 0;
+    while (r.next && r.next <= d && guard++ < 400) {
+      const t = { id: uid(), kind: "in", acct: r.acct, date: r.next, amt: r.amt, note: "定期存入" + (r.note ? " · " + r.note : ""), rec: r.id };
+      apply(t, 1); S.txs.push(t); n++; r.next = nextDate(r, r.next);
+    }
+  }
+  if (n) { save(); toast(`自动记了 ${n} 笔定期存入`); }
+  return n;
+}
+function recForm(r) {
+  const a = acct(r ? r.acct : ui.acct), e = r || { every: "m", next: today() };
+  dlg(r ? "编辑定期存入" : "定期存入", `<p class="m">比如 401k / 403b 每次发薪的供款(含雇主配比)。到日子会自动记一笔存入「${esc(a.name)}」。</p>
+  <div class="g2"><label class="f">每次金额(${a.cur})<input name="amt" inputmode="decimal" required value="${esc(e.amt ?? "")}"></label><label class="f">频率<select name="every">${opt(FREQ, e.every)}</select></label></div>
+  <label class="f">下一次是哪天<input type="date" name="next" value="${esc(e.next)}"></label>
+  <label class="f">备注(可不填)<input name="note" value="${esc(e.note)}" placeholder="例:工资供款 + 雇主配比"></label>
+  ${r ? `<label class="row"><input type="checkbox" name="paused" ${r.paused ? "checked" : ""} style="width:22px;min-height:0">暂停</label>` : ""}
+  <p class="m">如果下一次的日期已经过了,保存后会把过去的几笔一起补上。</p>`,
+  () => {
+    const amt = r2(num(fv("amt"))); if (!(amt > 0)) return "请填金额"; if (!fv("next")) return "请选日期";
+    const o = r || { id: uid(), acct: a.id };
+    Object.assign(o, { amt, every: fv("every"), next: fv("next"), day: +fv("next").slice(8), note: fv("note") });
+    if (r) o.paused = fv("paused"); else (S.recs = S.recs || []).push(o);
+    save(); setTimeout(() => { catchUp(); render(); }, 0); toast("已保存");
+  }, r ? `<button type="button" class="x" data-act="delRec" data-id="${r.id}">删除</button>` : "");
+}
+
+// ---------- 月度对账 ----------
+function vRec() {
+  const as = S.accts.filter(a => !a.closed);
+  const order = Object.keys(KINDS);
+  as.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  return `<section><div class="row"><button class="t" data-go="accts">‹ 账户</button></div>
+  <h1>月度对账</h1><p class="m">打开各家银行和券商 App,照着填现在的余额。没变的留着不动就行。${S.set.lastRec ? "上次对账:" + S.set.lastRec : ""}</p>
+  <form id="recf" class="box">${as.map(a => { const hs = holdsOf(a.id); return `<label class="f"><span><b style="color:var(--ink)">${esc(a.name)}</b> · ${KINDS[a.kind]}${hs.length ? " · 现金部分(持仓另算 " + fmt(hs.reduce((x, h) => x + hv(h), 0), a.cur, 0) + ")" : ""}</span><input name="r_${a.id}" inputmode="decimal" value="${a.cash}" data-old="${a.cash}"></label>`; }).join("")}
+  <p class="m" id="recd"></p>
+  <button class="k">保存对账</button></form>
+  ${S.hold.some(h => h.qty > 1e-9) ? `<button class="soft" data-act="prices">再更新一下持仓价格</button>` : ""}</section>`;
+}
+document.addEventListener("input", ev => {
+  const f = ev.target.form; if (!f || f.id !== "recf") return;
+  let d = 0; f.querySelectorAll("input").forEach(i => { const a = acct(i.name.slice(2)); if (a && i.value.trim() !== "") d += usd(num(i.value) - num(i.dataset.old), a.cur); });
+  $("#recd").innerHTML = Math.abs(d) > 0.005 ? `总资产将变化 ${sgn(d, "USD")}` : "";
+});
+document.addEventListener("submit", ev => {
+  if (ev.target.id !== "recf") return; ev.preventDefault();
+  const back = JSON.stringify(S); let n = 0, d = 0;
+  ev.target.querySelectorAll("input").forEach(i => { const a = acct(i.name.slice(2)); if (!a || i.value.trim() === "") return; const v = r2(num(i.value)); if (Math.abs(v - a.cash) > 0.004) { n++; d += usd(v - a.cash, a.cur); a.cash = v; } });
+  S.set.lastRec = today(); save(); go("home");
+  toast(n ? `对账完成,改了 ${n} 个账户,总资产 ${d >= 0 ? "+" : "-"}${fmt(Math.abs(d), "USD")}` : "对账完成,都没变", n ? back : null);
+});
+
 // ---------- 事件 ----------
 function toast(msg, undo) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
@@ -319,11 +389,12 @@ function toast(msg, undo) {
 }
 function del(fn, msg) { const back = JSON.stringify(S); fn(); save(); $("#dlg").close(); render(); toast(msg, back); }
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("[data-go],[data-act],[data-open],[data-hold],[data-tx],[data-txm],[data-theme],[data-kind]"); if (!b) return;
+  const b = ev.target.closest("[data-go],[data-act],[data-open],[data-hold],[data-rec],[data-tx],[data-txm],[data-theme],[data-kind]"); if (!b) return;
   const d = b.dataset;
   if (d.go) return go(d.go);
   if (d.open) return go("acct", d.open);
   if (d.hold) return holdForm(S.hold.find(h => h.id === d.hold));
+  if (d.rec) return recForm(S.recs.find(r => r.id === d.rec));
   if (d.tx) return txForm(S.txs.find(t => t.id === d.tx));
   if (d.txm) { ui.txm = d.txm; return render(); }
   if (d.theme) { S.set.theme = d.theme; save(); return render(); }
@@ -335,9 +406,11 @@ document.addEventListener("click", ev => {
     case "editAcct": return acctForm(acct(ui.acct));
     case "setCash": return cashForm();
     case "newHold": return holdForm();
+    case "newRec": return recForm();
+    case "delRec": return del(() => { S.recs = S.recs.filter(r => r.id !== d.id); }, "定期存入已删除(已记的流水保留)");
     case "newTx": return S.accts.length ? txForm() : acctForm();
     case "prices": return priceForm();
-    case "delAcct": { const a = acct(ui.acct); if (!confirmDel(`删除「${a.name}」?它的持仓和流水也会一起删除。`)) return; view = "accts"; return del(() => { S.accts = S.accts.filter(x => x.id !== a.id); S.hold = S.hold.filter(h => h.acct !== a.id); S.txs = S.txs.filter(t => t.acct !== a.id && t.to !== a.id); }, "账户已删除"); }
+    case "delAcct": { const a = acct(ui.acct); if (!confirmDel(`删除「${a.name}」?它的持仓和流水也会一起删除。`)) return; view = "accts"; return del(() => { S.accts = S.accts.filter(x => x.id !== a.id); S.hold = S.hold.filter(h => h.acct !== a.id); S.txs = S.txs.filter(t => t.acct !== a.id && t.to !== a.id); S.recs = (S.recs || []).filter(r => r.acct !== a.id); }, "账户已删除"); }
     case "delHold": return del(() => { S.hold = S.hold.filter(h => h.id !== d.id); }, "持仓已删除");
     case "delTx": return del(() => { const t = S.txs.find(x => x.id === d.id); apply(t, -1); S.txs = S.txs.filter(x => x.id !== d.id); }, "流水已删除,余额已退回");
     case "saveFx": { const v = num($("#fxCNY").value); if (v > 0) { S.set.fx.CNY = v; save(); toast("汇率已保存"); } return; }
@@ -358,7 +431,7 @@ document.addEventListener("change", ev => {
   const f = ev.target.files[0]; if (!f) return;
   f.text().then(txt => {
     let o; try { o = JSON.parse(txt); } catch { return toast("文件读不出来"); }
-    if (!o || o.app !== "jiadi" || !Array.isArray(o.accts)) return toast("这不是家底的备份文件");
+    if (!o || (o.app !== "jiadi")  || !Array.isArray(o.accts)) return toast("这不是 PIXIU 的备份文件");
     if (S.accts.length && !window.confirm(`用备份里的 ${o.accts.length} 个账户替换现在的数据?`)) return;
     const back = JSON.stringify(S); S = Object.assign(blank(), o); S.set = Object.assign(blank().set, o.set || {}); save(); go("home"); toast("备份已导入", back);
   });
@@ -366,7 +439,7 @@ document.addEventListener("change", ev => {
 function exportBak() {
   S.set.lastBak = today(); save();
   const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `家底备份-${today()}.json`; document.body.append(a); a.click(); a.remove();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `PIXIU备份-${today()}.json`; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000); render(); toast("备份已导出,存到安全的地方");
 }
 
@@ -377,7 +450,8 @@ function exportBak() {
     if (st && st.app === "jiadi") { S = Object.assign(blank(), st); S.set = Object.assign(blank().set, st.set || {}); }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { $("#app").innerHTML = `<p class="bad">这个浏览器不能保存数据(可能是无痕模式)。请换普通模式打开。</p>`; return; }
-  render();
+  catchUp(); render();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && catchUp()) render(); });
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 // 测试用
