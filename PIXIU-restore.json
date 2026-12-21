@@ -1,0 +1,118 @@
+{
+ "app": "jiadi",
+ "v": 1,
+ "accts": [
+  {
+   "id": "r122100",
+   "name": "Key bank",
+   "kind": "chk",
+   "cur": "USD",
+   "inst": "",
+   "cash": 2323.73,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122101",
+   "name": "Chase",
+   "kind": "chk",
+   "cur": "USD",
+   "inst": "",
+   "cash": 1505.47,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122102",
+   "name": "BOA",
+   "kind": "chk",
+   "cur": "USD",
+   "inst": "",
+   "cash": 2234.82,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122103",
+   "name": "Capital one 360 checking",
+   "kind": "chk",
+   "cur": "USD",
+   "inst": "",
+   "cash": 210.0,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122104",
+   "name": "SPAXX",
+   "kind": "brk",
+   "cur": "USD",
+   "inst": "",
+   "cash": 35152.93,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122105",
+   "name": "GLDM",
+   "kind": "brk",
+   "cur": "USD",
+   "inst": "",
+   "cash": 2019.36,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122106",
+   "name": "T-Bill",
+   "kind": "cd",
+   "cur": "USD",
+   "inst": "",
+   "cash": 19757.2,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122107",
+   "name": "RPI403(B)",
+   "kind": "ret",
+   "cur": "USD",
+   "inst": "",
+   "cash": 4971.34,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  },
+  {
+   "id": "r122108",
+   "name": "RPI 401(A)",
+   "kind": "ret",
+   "cur": "USD",
+   "inst": "",
+   "cash": 16880.82,
+   "rate": 0,
+   "mature": "",
+   "note": ""
+  }
+ ],
+ "hold": [],
+ "txs": [],
+ "recs": [],
+ "snaps": {},
+ "set": {
+  "fx": {
+   "CNY": 7.2
+  },
+  "hide": false,
+  "theme": "auto",
+  "lastBak": "",
+  "lastRec": "2026-12-20"
+ }
+}
