@@ -140,7 +140,7 @@ function reminders() {
   const old = S.hold.filter(h => h.qty > 1e-9 && (!h.pdate || days(h.pdate, d) > 14));
   if (old.length) out.push(["m", `${old.length} 个持仓的价格超过两周没更新 · <button class="t" data-act="prices">去更新</button>`]);
   if (S.accts.length && (S.set.lastRec || "").slice(0, 7) !== d.slice(0, 7)) out.push(["m", `${S.set.lastRec ? "上次对账是 " + S.set.lastRec : "这个月还没对账"} · <button class="t" data-go="rec">去对账</button>`]);
-  if (!S.set.lastBak || days(S.set.lastBak, d) > 30) out.push(["m", `${S.set.lastBak ? "上次备份是 " + S.set.lastBak : "还没有备份过"} · <button class="t" data-act="export">现在导出</button>`]);
+  if (!S.set.lastBak || days(S.set.lastBak, d) > 30) out.push([S.set.lastBak ? "m" : "warn", `${S.set.lastBak ? "上次备份是 " + S.set.lastBak : "还没有备份过。注意:删除主屏幕图标或清除 Safari 数据会把这里的记录一起删掉"} · <button class="t" data-act="export">现在导出</button>`]);
   return out;
 }
 function chart() {
@@ -209,7 +209,7 @@ function vSet() {
   return `<section><h1>设置</h1>
   <div class="box"><h3>汇率</h3><p class="m">人民币账户会按这个汇率折算成美元计入总资产。</p><label class="f">1 美元 = 多少人民币<input id="fxCNY" inputmode="decimal" value="${esc(S.set.fx.CNY)}"></label><button class="soft" data-act="saveFx">保存汇率</button></div>
   <div class="box"><h3>外观</h3><div class="chips">${[["auto", "跟随系统"], ["light", "浅色"], ["dark", "深色"]].map(([k, l]) => `<button data-theme="${k}" class="${S.set.theme === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
-  <div class="box"><h3>备份</h3><p class="m">数据只在这台设备的浏览器里。换手机、清浏览器数据之前一定要导出备份。${S.set.lastBak ? "上次导出:" + S.set.lastBak : ""}</p>
+  <div class="box"><h3>备份</h3><p class="m">数据只在这台设备里。<b>在 iPhone 上,删除主屏幕图标会同时删除全部记录</b>;换手机、清浏览器数据之前也一定要先导出备份。导出的文件存到「文件」App 或 iCloud。${S.set.lastBak ? "上次导出:" + S.set.lastBak : ""}</p>
     <div class="row"><button class="k" data-act="export">导出备份</button><label class="soft" style="display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;background:var(--soft);cursor:pointer">导入备份<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>
   <div class="box"><h3>清空</h3><p class="m">删除这台设备上的全部账户、持仓和流水。</p><button class="x" data-act="wipe">清空全部数据</button></div>
   <p class="m">PIXIU 貔貅 · 只进不出,数据不离开你的设备</p></section>`;
